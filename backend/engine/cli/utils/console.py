@@ -4,10 +4,34 @@ Console utilities for TurboVault CLI.
 Provides Rich-based console output with custom theme and helper functions.
 """
 
+import sys
+
 from rich.console import Console
 from rich.panel import Panel
 from rich.text import Text
 from rich.theme import Theme
+
+
+
+def _ensure_unicode_safe_streams() -> None:
+    """Keep the CLI from crashing on glyphs such as the check mark.
+
+    On Windows, when stdout/stderr are redirected or piped (CI, ``> out.txt``),
+    Python falls back to the legacy code page (e.g. cp1252) and printing
+    characters like ``\u2713`` raises ``UnicodeEncodeError``. Switch the
+    streams to UTF-8 and replace anything still unencodable instead of failing.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            pass
+
+
+_ensure_unicode_safe_streams()
 
 # Custom theme for TurboVault
 custom_theme = Theme(
