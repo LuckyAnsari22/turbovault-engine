@@ -60,7 +60,7 @@ def generate(
         typer.Option(
             "--type",
             "-t",
-            help="Export type: dbt | json | dbml (interactive if omitted)",
+            help="Export type: dbt | sqlmesh | json | dbml | iris (interactive if omitted; defaults to dbt without a TTY)",
         ),
     ] = None,
     on_error: Annotated[
@@ -377,6 +377,10 @@ def _resolve_output_type(requested: str | None) -> str:
             )
             raise typer.Exit(2)
         return requested
+    if not sys.stdin.isatty():
+        # CI / scripts: questionary cannot prompt without a TTY, so fall back to
+        # the interactive picker's default instead of crashing.
+        return "dbt"
     chosen = questionary.select(
         "Select export type:",
         choices=[
